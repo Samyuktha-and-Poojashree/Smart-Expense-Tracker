@@ -1,0 +1,344 @@
+{% extends 'base.html' %}
+{% block title %}Categorization{% endblock %}
+{% block page_title %}Auto Categorization{% endblock %}
+{% block content %}
+
+<div class="page-header animate-in">
+  <h1>🏷️ Expense Categorization</h1>
+  <p>Rule-based keyword classifier with ML upgrade — search by category to explore classifications</p>
+</div>
+
+<!-- ── LIVE CLASSIFIER ──────────────────────────────────────────────── -->
+<div class="card animate-in-delay-1" style="margin-bottom:20px">
+  <div class="card-header">
+    <div class="card-title"><i class="fas fa-magic" style="color:var(--accent)"></i> Live Classifier Test</div>
+    <span id="mlBadge" style="font-size:12px;padding:4px 10px;border-radius:20px;background:var(--accent);color:#fff;font-weight:600">Keyword Rules</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:flex-end">
+    <div class="form-group" style="flex:1;margin:0">
+      <input type="text" id="testDesc" class="form-control"
+        placeholder="Type an expense e.g. 'Canteen lunch' or 'Netflix subscription'">
+    </div>
+    <button class="btn btn-primary" onclick="testClassify()"><i class="fas fa-magic"></i> Classify</button>
+  </div>
+  <div id="classifyResult" style="margin-top:14px"></div>
+
+
+<!-- ── CATEGORY FILTER ────────────────────────────────────────────── -->
+<div class="card animate-in-delay-2" style="margin-bottom:20px">
+  <div class="card-header">
+    <div class="card-title"><i class="fas fa-filter" style="color:var(--accent2)"></i> Browse by Category</div>
+    <span id="filterCount" style="font-size:12px;color:var(--text2)"></span>
+  </div>
+
+  <!-- Category pills -->
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">
+    <button class="cat-pill active" data-cat="all" onclick="filterCat('all',this)">
+      <i class="fas fa-th"></i> All
+      <span class="pill-count">{{ categorized|length }}</span>
+    </button>
+    {% set cats = ['Food','Transport','Education','Entertainment','Utilities','Healthcare','Shopping','Other'] %}
+    {% for cat in cats %}
+      {% set ns = namespace(count=0) %}
+      {% for e, predicted, reason in categorized %}
+        {% if e.category == cat %}{% set ns.count = ns.count + 1 %}{% endif %}
+      {% endfor %}
+      {% if ns.count > 0 %}
+      <button class="cat-pill" data-cat="{{ cat }}" onclick="filterCat('{{ cat }}',this)">
+        {{ cat }} <span class="pill-count">{{ ns.count }}</span>
+      </button>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <!-- Search box -->
+  <div style="position:relative;margin-bottom:16px">
+    <i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text2);font-size:13px"></i>
+    <input type="text" id="searchBox" class="form-control" style="padding-left:36px"
+      placeholder="Search descriptions within selected category..." oninput="applySearch()">
+  </div>
+
+  <!-- Category stats bar -->
+  <div id="catStats" style="display:none;padding:14px 18px;border-radius:10px;background:var(--bg2);margin-bottom:16px;border-left:4px solid var(--accent)">
+    <div style="display:flex;gap:30px;flex-wrap:wrap;align-items:center">
+      <div>
+        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Expenses</div>
+        <div style="font-size:22px;font-weight:700;color:var(--accent)" id="statCount">0</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Total Spent</div>
+        <div style="font-size:22px;font-weight:700;color:var(--accent2)" id="statTotal">₹0</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Average</div>
+        <div style="font-size:22px;font-weight:700;color:var(--accent3)" id="statAvg">₹0</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">ML Match Rate</div>
+        <div style="font-size:22px;font-weight:700;color:#43e97b" id="statMatch">0%</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">Top Trigger Keyword</div>
+        <div style="font-size:16px;font-weight:700;color:var(--text)" id="statKeyword">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expenses table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Description</th>
+          <th>Stored Category</th>
+          <th>ML Predicted</th>
+          <th>Match?</th>
+          <th>Trigger / Reason</th>
+        </tr>
+      </thead>
+      <tbody id="catTableBody">
+      {% for e, predicted, reason in categorized %}
+      <tr class="exp-row"
+          data-cat="{{ e.category }}"
+          data-desc="{{ e.description|lower }}"
+          data-match="{{ '1' if e.category==predicted else '0' }}"
+          data-amount="{{ e.amount if e.amount else 0 }}"
+          data-reason="{{ reason }}">
+        <td class="row-num" style="color:var(--text2)">{{ loop.index }}</td>
+        <td>
+          <span style="font-weight:600">{{ e.description }}</span>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px">
+            {{ e.date.strftime('%d %b %Y') if e.date else '' }}
+            {% if e.amount %} · ₹{{ "%.0f"|format(e.amount) }}{% endif %}
+          </div>
+        </td>
+        <td><span class="badge badge-{{ e.category|lower }}">{{ e.category }}</span></td>
+        <td><span class="badge badge-{{ predicted|lower }}">{{ predicted }}</span></td>
+        <td>
+          {% if e.category == predicted %}
+            <span style="color:#43e97b;font-weight:700">✓ Match</span>
+          {% else %}
+            <span style="color:#ff6584;font-weight:700">✗ Diff</span>
+          {% endif %}
+        </td>
+        <td>
+          <span style="font-size:12px;background:var(--bg2);padding:3px 10px;border-radius:12px;color:var(--text2)">
+            <i class="fas fa-key" style="font-size:10px;opacity:.6"></i> {{ reason }}
+          </span>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" style="text-align:center;padding:40px;color:var(--text2)">
+          No expenses to classify yet.
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div id="noResults" style="display:none;text-align:center;padding:40px;color:var(--text2)">
+      <i class="fas fa-search" style="font-size:32px;opacity:.3;display:block;margin-bottom:12px"></i>
+      No expenses match this filter.
+    </div>
+  </div>
+</div>
+
+
+<style>
+.cat-pill {
+  padding: 6px 14px; border-radius: 20px;
+  border: 1.5px solid var(--border); background: var(--bg2);
+  color: var(--text); font-size: 13px; cursor: pointer;
+  font-weight: 600; transition: all .2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.cat-pill:hover { border-color: var(--accent); color: var(--accent); }
+.cat-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pill-count {
+  background: rgba(255,255,255,.22); border-radius: 10px;
+  padding: 1px 7px; font-size: 11px; font-weight: 700;
+}
+.cat-pill:not(.active) .pill-count { background: var(--bg); color: var(--text2); }
+.exp-row.hidden { display: none; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const allRows = Array.from(document.querySelectorAll('.exp-row'));
+let activeCat = 'all';
+
+// ── Category pill filter ──────────────────────────────────────────────
+function filterCat(cat, btn) {
+  activeCat = cat;
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('searchBox').value = '';
+  applySearch();
+  updateStats(cat);
+}
+
+function applySearch() {
+  const q = document.getElementById('searchBox').value.toLowerCase().trim();
+  let visible = 0;
+  allRows.forEach(row => {
+    const matchCat  = activeCat === 'all' || row.dataset.cat === activeCat;
+    const matchText = !q || row.dataset.desc.includes(q);
+    const show = matchCat && matchText;
+    row.classList.toggle('hidden', !show);
+    if (show) { visible++; row.querySelector('.row-num').textContent = visible; }
+  });
+  document.getElementById('filterCount').textContent =
+    `Showing ${visible} expense${visible !== 1 ? 's' : ''}`;
+  document.getElementById('noResults').style.display = visible === 0 ? 'block' : 'none';
+}
+
+function updateStats(cat) {
+  const el = document.getElementById('catStats');
+  if (cat === 'all') { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+
+  const rows    = allRows.filter(r => r.dataset.cat === cat);
+  const total   = rows.reduce((s, r) => s + parseFloat(r.dataset.amount || 0), 0);
+  const avg     = rows.length ? total / rows.length : 0;
+  const matches = rows.filter(r => r.dataset.match === '1').length;
+  const pct     = rows.length ? Math.round(matches / rows.length * 100) : 0;
+
+  // Most common trigger keyword for this category
+  const freq = {};
+  rows.forEach(r => {
+    const kw = (r.dataset.reason || '').replace('Matched keyword: ', '').trim();
+    if (kw && kw !== 'no match') freq[kw] = (freq[kw] || 0) + 1;
+  });
+  const topKw = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+
+  document.getElementById('statCount').textContent   = rows.length;
+  document.getElementById('statTotal').textContent   = '₹' + total.toFixed(0);
+  document.getElementById('statAvg').textContent     = '₹' + avg.toFixed(0);
+  document.getElementById('statMatch').textContent   = pct + '%';
+  document.getElementById('statKeyword').textContent = topKw ? `"${topKw[0]}" (${topKw[1]}x)` : '—';
+}
+
+// ── Live classifier + step-by-step explanation ───────────────────────
+const KEYWORDS = {
+  Food:          ['food','eat','lunch','dinner','breakfast','restaurant','cafe','canteen','zomato','swiggy','pizza','burger','chai','coffee','snack','meal','grocery','bakery'],
+  Transport:     ['bus','auto','cab','uber','ola','metro','train','ticket','fuel','petrol','travel','fare','rickshaw','rapido','parking'],
+  Education:     ['book','course','tuition','fee','college','exam','study','library','stationery','pen','notebook','class','lecture','lab','hostel','university','printing','xerox','coaching'],
+  Entertainment: ['movie','game','netflix','spotify','prime','hotstar','party','concert','event','fun','outing','trip','pub'],
+  Healthcare:    ['medicine','doctor','hospital','pharmacy','clinic','health','medical','test','diagnosis','gym','fitness','yoga'],
+  Utilities:     ['electricity','water','internet','wifi','mobile','recharge','bill','rent','maintenance','gas','lpg','dth','insurance'],
+  Shopping:      ['clothes','shirt','shoes','amazon','flipkart','mall','purchase','buy','dress','watch','bag','myntra','meesho'],
+};
+const CAT_COLORS = {
+  Food:'#ff6584',Transport:'#56ccf2',Education:'#43e97b',
+  Entertainment:'#f9ca24',Healthcare:'#ff6b6b',
+  Utilities:'#a18cd1',Shopping:'#6c63ff',Other:'#999'
+};
+
+function testClassify() {
+  const desc = document.getElementById('testDesc').value.trim();
+  if (!desc) return;
+
+  fetch('/categorization/api/classify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+    body: JSON.stringify({ description: desc })
+  })
+  .then(r => r.json())
+  .then(d => {
+    const col = CAT_COLORS[d.category] || '#999';
+    const method = d.method || 'keyword';
+    const conf   = d.confidence ? (d.confidence * 100).toFixed(1) + '%' : null;
+    const methodLabel = method === 'ml' ? '🤖 ML Model'
+                      : method === 'keyword_fallback' ? '⚠️ ML→Keyword Fallback'
+                      : '🔑 Keyword Rules';
+
+    document.getElementById('mlBadge').textContent =
+      method === 'ml' ? 'ML Model Active' : 'Keyword Rules';
+    document.getElementById('mlBadge').style.background =
+      method === 'ml' ? '#43e97b' : 'var(--accent)';
+
+    document.getElementById('classifyResult').innerHTML = `
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:10px;background:var(--bg2);border:1px solid var(--border)">
+        <div style="width:48px;height:48px;border-radius:50%;background:${col};display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">🏷️</div>
+        <div style="flex:1">
+          <div style="font-size:12px;color:var(--text2);margin-bottom:4px">"${d.description}"</div>
+          <div style="font-size:20px;font-weight:700;color:${col}">${d.category}</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:3px">
+            ${methodLabel}${conf ? ' · ' + conf + ' confidence' : ''} · ${d.reason}
+          </div>
+        </div>
+      </div>`;
+
+
+  });
+}
+
+
+  // Find keyword match
+  let matchedCat = null, matchedKw = null;
+  for (const [cat, kws] of Object.entries(KEYWORDS)) {
+    const hit = words.find(w => kws.includes(w));
+    if (hit) { matchedCat = cat; matchedKw = hit; break; }
+  }
+
+  const step = (n, icon, color, title, body) => `
+    <div style="display:flex;gap:12px;margin-bottom:12px">
+      <div style="width:26px;height:26px;border-radius:50%;background:${color};color:#fff;
+           display:flex;align-items:center;justify-content:center;font-size:11px;
+           font-weight:700;flex-shrink:0;margin-top:2px">${n}</div>
+      <div>
+        <div style="font-size:12px;font-weight:700;color:${color};margin-bottom:3px">
+          <i class="fas ${icon}"></i> ${title}
+        </div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.6">${body}</div>
+      </div>
+    </div>`;
+
+  const wordTags = words.map(w => {
+    const isHit = w === matchedKw;
+    return `<code style="background:${isHit?'#43e97b22':' var(--bg)'};
+      border:1px solid ${isHit?'#43e97b':'var(--border)'};
+      color:${isHit?'#43e97b':'var(--text2)'};
+      padding:1px 7px;border-radius:6px;font-size:11px">${w}${isHit?' ✓':''}</code>`;
+  }).join(' ');
+
+  document.getElementById('mlSteps').innerHTML =
+    step(1,'fa-keyboard','#6c63ff','Input Received',
+         `Original: <em>"${desc}"</em><br>
+          Normalised: <code style="background:var(--bg);padding:2px 8px;border-radius:6px;font-size:11px">${desc.toLowerCase()}</code>`) +
+
+    step(2,'fa-search','#f9ca24','Keyword Scan',
+         `${words.length} token(s) checked: ${wordTags}<br>
+          ${matchedKw
+            ? `<span style="color:#43e97b">✓ Keyword <strong>"${matchedKw}"</strong> matched → <strong>${matchedCat}</strong></span>`
+            : '<span style="color:#ff6584">✗ No keyword matched → Other (fallback)</span>'}`) +
+
+    (result.method === 'ml'
+      ? step(3,'fa-chart-bar','#43e97b','TF-IDF + Logistic Regression (ML Active)',
+             `Description vectorised using TF-IDF. Logistic Regression predicted
+              <strong style="color:var(--accent)">${result.category}</strong>
+              with confidence <strong>${result.confidence ? (result.confidence*100).toFixed(1)+'%' : 'N/A'}</strong>.<br>
+              ${result.confidence >= 0.4
+                ? '<span style="color:#43e97b">≥ 40% → ML result used ✓</span>'
+                : '<span style="color:#f9ca24">< 40% → fell back to keyword result</span>'}`)
+      : step(3,'fa-info-circle','#888','ML Model Not Yet Active',
+             'Need ≥20 labeled expenses to train TF-IDF + Logistic Regression. ' +
+             'Keyword rules are the primary classifier until then.')) +
+
+    step(4,'fa-flag-checkered','#ff6584','Final Decision',
+         `Category: <strong style="color:var(--accent)">${result.category}</strong>
+          &nbsp;·&nbsp; Method: <strong>${result.method === 'ml' ? 'ML Model' : 'Keyword Rules'}</strong>
+          &nbsp;·&nbsp; ${result.reason}`);
+
+
+document.getElementById('testDesc').addEventListener('keydown', e => {
+  if (e.key === 'Enter') testClassify();
+});
+
+// Init count label
+document.getElementById('filterCount').textContent =
+  `Showing ${allRows.length} expense${allRows.length !== 1 ? 's' : ''}`;
+</script>
+{% endblock %}

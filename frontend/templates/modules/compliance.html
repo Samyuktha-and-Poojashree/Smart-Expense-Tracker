@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Compliance{% endblock %}
+{% block page_title %}Compliance Report{% endblock %}
+{% block content %}
+<div class="page-header animate-in"><h1>🛡️ Project Compliance</h1><p>Scope adherence and out-of-scope boundary checks</p></div>
+<div class="grid-3" style="margin-bottom:20px">
+  <div class="stat-card green animate-in-delay-1"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div><div class="stat-value">{{ checks|length }}</div><div class="stat-label">Checks Passed</div></div>
+  <div class="stat-card purple animate-in-delay-2"><div class="stat-icon purple"><i class="fas fa-graduation-cap"></i></div><div class="stat-value">₹{{ "%.0f"|format(academic_total) }}</div><div class="stat-label">Academic Expenses</div></div>
+  <div class="stat-card pink animate-in-delay-3"><div class="stat-icon pink"><i class="fas fa-user"></i></div><div class="stat-value">₹{{ "%.0f"|format(personal_total) }}</div><div class="stat-label">Personal Expenses</div></div>
+</div>
+<div class="card animate-in-delay-2" style="margin-bottom:20px">
+  <div class="card-header"><div class="card-title"><i class="fas fa-clipboard-check" style="color:var(--accent3)"></i> Scope Compliance Checks</div></div>
+  {% for c in checks %}
+  <div style="display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)">
+    <div style="width:32px;height:32px;border-radius:50%;background:rgba(67,233,123,.15);color:var(--accent3);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+      <i class="fas fa-check"></i>
+    </div>
+    <div>
+      <div style="font-weight:600;margin-bottom:2px">{{ c.name }}</div>
+      <div style="font-size:13px;color:var(--text2)">{{ c.msg }}</div>
+    </div>
+    <span class="badge badge-success" style="margin-left:auto;flex-shrink:0">PASS</span>
+  </div>
+  {% endfor %}
+</div>
+<div class="card animate-in-delay-3">
+  <div class="card-header"><div class="card-title"><i class="fas fa-ban" style="color:var(--accent2)"></i> Out-of-Scope (Not Implemented)</div></div>
+  {% for item in ['Real-time bank integration','Deep learning / neural networks','Automated GPS location tracking','Financial advice or investment suggestions','Production-grade security'] %}
+  <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+    <i class="fas fa-times-circle" style="color:var(--accent2)"></i>
+    <span style="font-size:14px;color:var(--text2)">{{ item }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

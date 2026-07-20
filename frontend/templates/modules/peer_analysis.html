@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Peer Analysis{% endblock %}
+{% block page_title %}Peer Spending Analysis{% endblock %}
+{% block content %}
+<div class="page-header animate-in"><h1>👥 Peer Spending Deviation</h1><p>Anonymous comparison against average student/professional spending</p></div>
+<div class="alert alert-info animate-in-delay-1"><i class="fas fa-shield-alt"></i> All peer data is anonymized. No personal information is shared. Based on {{ num_months }} month(s) of your data.</div>
+<div class="card animate-in-delay-2" style="margin-bottom:20px">
+  <div class="card-header"><div class="card-title"><i class="fas fa-chart-bar" style="color:var(--accent)"></i> Your Spending vs Peer Average</div></div>
+  <canvas id="peerChart" height="200"></canvas>
+</div>
+<div class="card animate-in-delay-3">
+  <div class="card-header"><div class="card-title">Detailed Breakdown</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Category</th><th>Your Avg/mo</th><th>Peer Avg/mo</th><th>Deviation</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for a in analysis %}
+      <tr>
+        <td><span class="badge badge-{{ a.category|lower }}">{{ a.category }}</span></td>
+        <td style="font-weight:600">₹{{ "%.0f"|format(a.user_avg) }}</td>
+        <td style="color:var(--text2)">₹{{ "%.0f"|format(a.peer_avg) }}</td>
+        <td style="color:{% if a.pct>15 %}var(--accent2){% elif a.pct<-15 %}var(--accent3){% else %}var(--text2){% endif %}">
+          {% if a.pct>0 %}+{% endif %}{{ a.pct }}%
+        </td>
+        <td><span class="badge badge-{{ a.status }}">{{ a.label }}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const pCtx=document.getElementById('peerChart').getContext('2d');
+new Chart(pCtx,{type:'bar',data:{
+  labels:{{ analysis|map(attribute='category')|list|tojson }},
+  datasets:[
+    {label:'Your Avg (₹)',data:{{ analysis|map(attribute='user_avg')|list|tojson }},backgroundColor:'rgba(108,99,255,.8)',borderRadius:6},
+    {label:'Peer Avg (₹)',data:{{ analysis|map(attribute='peer_avg')|list|tojson }},backgroundColor:'rgba(255,101,132,.5)',borderRadius:6}
+  ]
+},options:{responsive:true,plugins:{legend:{labels:{color:'#8892a4'}}},scales:{x:{ticks:{color:'#8892a4'},grid:{color:'#1a1e2a'}},y:{ticks:{color:'#8892a4'},grid:{color:'#1a1e2a'}}}}});
+</script>
+{% endblock %}

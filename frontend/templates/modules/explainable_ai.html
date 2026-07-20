@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Explainable AI{% endblock %}
+{% block page_title %}Explainable AI{% endblock %}
+{% block content %}
+<div class="page-header animate-in"><h1>🧠 Explainable AI</h1><p>Understand why predictions and classifications were made</p></div>
+<div class="alert alert-info animate-in-delay-1"><i class="fas fa-lightbulb"></i> Transparency-first design — every insight shows its reasoning so you understand the data behind it.</div>
+{% if not explanations %}
+<div class="card" style="text-align:center;padding:60px;color:var(--text2)">Not enough data. Add more expenses to see explanations.</div>
+{% else %}
+<div style="display:grid;gap:16px;margin-top:16px">
+  {% for e in explanations %}
+  <div class="card animate-in-delay-{{ [1,2,3,4][(loop.index0 % 4)] }}">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div>
+        <span class="badge badge-{{ e.category|lower }}" style="margin-bottom:8px">{{ e.category }}</span>
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">{{ e.explanation }}</div>
+        <div style="display:flex;gap:20px;font-size:13px;color:var(--text2);flex-wrap:wrap">
+          <span><i class="fas fa-receipt"></i> {{ e.count }} transactions</span>
+          <span><i class="fas fa-calendar"></i> Over {{ e.days }} days</span>
+          <span><i class="fas fa-chart-line"></i> Trend: 
+            <strong style="color:{% if e.trend=='increasing' %}var(--accent2){% elif e.trend=='decreasing' %}var(--accent3){% else %}var(--text){% endif %}">{{ e.trend|capitalize }}</strong>
+          </span>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:22px;font-weight:800;font-family:'Syne',sans-serif">₹{{ "%.0f"|format(e.avg) }}</div>
+        <div style="font-size:12px;color:var(--text2)">avg per transaction</div>
+        <div style="font-size:13px;color:var(--accent2);margin-top:4px">Last: ₹{{ "%.0f"|format(e.last) }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Reports & Insights{% endblock %}
+{% block content %}
+<div class="page-header animate-in"><h1>📊 Reports & Insights</h1><p>Full financial analysis and spending insights</p></div>
+{% for ins in insights %}
+<div class="alert alert-{{ 'warning' if 'increased' in ins.msg else 'success' }} animate-in"><i class="fas fa-bell"></i> {{ ins.msg }}</div>
+{% endfor %}
+<div class="grid-2" style="margin-bottom:20px">
+  <div class="stat-card purple animate-in-delay-1"><div class="stat-icon purple"><i class="fas fa-coins"></i></div><div class="stat-value">₹{{ "%.0f"|format(total) }}</div><div class="stat-label">All-Time Total</div></div>
+  <div class="stat-card pink animate-in-delay-2"><div class="stat-icon pink"><i class="fas fa-receipt"></i></div><div class="stat-value">{{ count }}</div><div class="stat-label">Total Transactions</div></div>
+</div>
+<div class="card animate-in-delay-2" style="margin-bottom:20px">
+  <div class="card-header"><div class="card-title"><i class="fas fa-chart-area" style="color:var(--accent)"></i> Monthly Trend</div></div>
+  {% if monthly %}<canvas id="trendChart" height="200"></canvas>
+  {% else %}<div style="text-align:center;padding:40px;color:var(--text2)">No data yet.</div>{% endif %}
+</div>
+<div class="card animate-in-delay-3">
+  <div class="card-header"><div class="card-title"><i class="fas fa-trophy" style="color:var(--accent4)"></i> Top Spending Categories</div></div>
+  {% for cat,amt in top_cats %}
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="color:var(--text2);font-size:13px;width:20px;text-align:center">{{ loop.index }}</span>
+      <span class="badge badge-{{ cat|lower }}">{{ cat }}</span>
+    </div>
+    <strong>₹{{ "%.2f"|format(amt) }}</strong>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+{% if monthly %}
+const tCtx=document.getElementById('trendChart').getContext('2d');
+const grad=tCtx.createLinearGradient(0,0,0,300);
+grad.addColorStop(0,'rgba(108,99,255,.4)'); grad.addColorStop(1,'rgba(108,99,255,0)');
+new Chart(tCtx,{type:'line',data:{
+  labels:{{ monthly.keys()|list|tojson }},
+  datasets:[{label:'Monthly Spend (₹)',data:{{ monthly.values()|list|tojson }},
+    borderColor:'#6c63ff',backgroundColor:grad,fill:true,tension:.4,pointBackgroundColor:'#6c63ff',pointRadius:5}]
+},options:{responsive:true,plugins:{legend:{labels:{color:'#8892a4'}}},scales:{x:{ticks:{color:'#8892a4'},grid:{color:'#1a1e2a'}},y:{ticks:{color:'#8892a4'},grid:{color:'#1a1e2a'}}}}});
+{% endif %}
+</script>
+{% endblock %}

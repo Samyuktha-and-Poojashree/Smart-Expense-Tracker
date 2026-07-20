@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpendSmart — AI-Powered Expense Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0d0f14; --bg2:#13161e; --bg3:#1a1e2a;
+  --border:#252a38; --accent:#6c63ff; --accent2:#ff6584;
+  --accent3:#43e97b; --accent4:#f9ca24;
+  --text:#e8eaf0; --text2:#8892a4;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── BG effects ── */
+.bg-orbs{position:fixed;inset:0;z-index:0;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.12;animation:float 10s ease-in-out infinite}
+.orb1{width:600px;height:600px;background:var(--accent);top:-200px;left:-150px}
+.orb2{width:500px;height:500px;background:var(--accent2);bottom:-150px;right:-150px;animation-delay:4s}
+.orb3{width:350px;height:350px;background:var(--accent3);top:40%;left:40%;animation-delay:7s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-40px)}}
+.grid-bg{position:fixed;inset:0;z-index:1;background-image:linear-gradient(rgba(108,99,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,.04) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+
+/* ── NAV ── */
+nav{position:sticky;top:0;z-index:100;background:rgba(13,15,20,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:60px}
+.nav-brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-logo{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
+.nav-name{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-right{display:flex;align-items:center;gap:10px}
+.btn-nav-outline{padding:7px 18px;border:1px solid var(--border);border-radius:8px;color:var(--text);background:none;cursor:pointer;font-size:.85rem;font-weight:600;text-decoration:none;transition:.2s}
+.btn-nav-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-nav-primary{padding:7px 20px;border:none;border-radius:8px;background:linear-gradient(135deg,var(--accent),#8b5cf6);color:#fff;cursor:pointer;font-size:.85rem;font-weight:700;text-decoration:none;transition:.2s;font-family:'Syne',sans-serif}
+.btn-nav-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(108,99,255,.4)}
+
+/* ── HERO ── */
+.hero{position:relative;z-index:10;text-align:center;padding:80px 24px 48px}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(108,99,255,.12);border:1px solid rgba(108,99,255,.3);border-radius:20px;padding:5px 14px;font-size:.78rem;font-weight:600;color:var(--accent);margin-bottom:24px}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(2rem,5vw,3.2rem);font-weight:800;line-height:1.15;margin-bottom:16px}
+.hero h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:1rem;color:var(--text2);max-width:520px;margin:0 auto 32px;line-height:1.7}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn-hero-primary{display:inline-flex;align-items:center;gap:8px;padding:14px 28px;background:linear-gradient(135deg,var(--accent),#8b5cf6);border:none;border-radius:12px;color:#fff;font-size:1rem;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;text-decoration:none;transition:.2s;box-shadow:0 4px 24px rgba(108,99,255,.4)}
+.btn-hero-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(108,99,255,.55)}
+.btn-hero-outline{display:inline-flex;align-items:center;gap:8px;padding:14px 28px;border:1px solid var(--border);border-radius:12px;color:var(--text);background:none;font-size:1rem;font-weight:600;cursor:pointer;text-decoration:none;transition:.2s}
+.btn-hero-outline:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── FEATURES strip ── */
+.features{position:relative;z-index:10;display:flex;gap:0;justify-content:center;flex-wrap:wrap;padding:0 24px 48px}
+.feat{display:flex;align-items:center;gap:8px;padding:10px 20px;font-size:.82rem;color:var(--text2)}
+.feat i{color:var(--accent3);font-size:.9rem}
+
+/* ── SAMPLE DASHBOARD ── */
+.dashboard-section{position:relative;z-index:10;max-width:1100px;margin:0 auto;padding:0 20px 60px}
+.section-label{text-align:center;margin-bottom:32px}
+.section-label h2{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;margin-bottom:6px}
+.section-label p{color:var(--text2);font-size:.9rem}
+.demo-badge{display:inline-block;background:rgba(249,202,36,.12);border:1px solid rgba(249,202,36,.3);color:var(--accent4);border-radius:20px;padding:4px 12px;font-size:.72rem;font-weight:700;margin-bottom:12px}
+
+/* cards */
+.card{background:rgba(19,22,30,.9);border:1px solid var(--border);border-radius:16px;padding:20px;backdrop-filter:blur(10px)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+@media(max-width:800px){.grid-4{grid-template-columns:1fr 1fr}.grid-2{grid-template-columns:1fr}}
+@media(max-width:480px){.grid-4{grid-template-columns:1fr}}
+.stat-card{border-radius:14px;padding:18px;display:flex;align-items:center;gap:14px}
+.stat-card.purple{background:linear-gradient(135deg,rgba(108,99,255,.18),rgba(108,99,255,.06));border:1px solid rgba(108,99,255,.2)}
+.stat-card.pink  {background:linear-gradient(135deg,rgba(255,101,132,.18),rgba(255,101,132,.06));border:1px solid rgba(255,101,132,.2)}
+.stat-card.green {background:linear-gradient(135deg,rgba(67,233,123,.18),rgba(67,233,123,.06));border:1px solid rgba(67,233,123,.2)}
+.stat-card.yellow{background:linear-gradient(135deg,rgba(249,202,36,.18),rgba(249,202,36,.06));border:1px solid rgba(249,202,36,.2)}
+.stat-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.stat-icon.purple{background:rgba(108,99,255,.2);color:var(--accent)}
+.stat-icon.pink  {background:rgba(255,101,132,.2);color:var(--accent2)}
+.stat-icon.green {background:rgba(67,233,123,.2);color:var(--accent3)}
+.stat-icon.yellow{background:rgba(249,202,36,.2);color:var(--accent4)}
+.stat-value{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;line-height:1}
+.stat-label{font-size:.75rem;color:var(--text2);margin-top:3px}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600}
+.badge-food        {background:rgba(249,202,36,.15);color:#f9ca24}
+.badge-transport   {background:rgba(86,204,242,.15);color:#56ccf2}
+.badge-education   {background:rgba(108,99,255,.15);color:#6c63ff}
+.badge-entertainment{background:rgba(161,140,209,.15);color:#a18cd1}
+.badge-healthcare  {background:rgba(67,233,123,.15);color:#43e97b}
+.badge-utilities   {background:rgba(255,101,132,.15);color:#ff6584}
+.badge-shopping    {background:rgba(255,107,107,.15);color:#ff6b6b}
+.badge-other       {background:rgba(136,146,164,.15);color:#8892a4}
+.badge-academic    {background:rgba(108,99,255,.15);color:#6c63ff}
+.badge-personal    {background:rgba(67,233,123,.15);color:#43e97b}
+
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th{padding:8px 12px;text-align:left;color:var(--text2);font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid rgba(37,42,56,.5)}
+tr:last-child td{border-bottom:none}
+.table-wrap{overflow-x:auto}
+
+.progress-bar-wrap{background:var(--bg3);border-radius:8px;height:8px;overflow:hidden}
+.progress-bar{height:8px;border-radius:8px;transition:width .4s}
+.progress-bar.success{background:linear-gradient(90deg,#43e97b,#38f9d7)}
+.progress-bar.warning{background:linear-gradient(90deg,#f9ca24,#f2994a)}
+.progress-bar.danger {background:linear-gradient(90deg,#ff6584,#ff4757)}
+
+/* ── MLflow CTA ── */
+.mlflow-cta{position:relative;z-index:10;max-width:1100px;margin:0 auto 60px;padding:0 20px}
+.mlflow-card{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);border:1px solid rgba(108,99,255,.35);border-radius:20px;padding:32px 36px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.mlflow-icon-wrap{background:rgba(108,99,255,.2);border-radius:16px;padding:18px;flex-shrink:0}
+.mlflow-icon-wrap i{font-size:32px;color:#6c63ff}
+.mlflow-text{flex:1;min-width:220px}
+.mlflow-text h3{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;margin-bottom:6px}
+.mlflow-text p{color:var(--text2);font-size:.88rem;line-height:1.6}
+.btn-mlflow{display:inline-flex;align-items:center;gap:10px;padding:13px 26px;background:linear-gradient(135deg,#6c63ff,#ff6584);border:none;border-radius:12px;color:#fff;font-size:.95rem;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;text-decoration:none;transition:.2s;box-shadow:0 4px 20px rgba(108,99,255,.4);white-space:nowrap}
+.btn-mlflow:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(108,99,255,.55)}
+
+/* ── FOOTER ── */
+footer{position:relative;z-index:10;text-align:center;padding:24px;color:var(--text2);font-size:.8rem;border-top:1px solid var(--border)}
+
+/* ── PASSWORD MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:36px;width:100%;max-width:400px;animation:slideIn .35s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.modal-sub{color:var(--text2);font-size:.84rem;margin-bottom:24px}
+.modal-input-wrap{position:relative;margin-bottom:16px}
+.modal-input-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text2);font-size:.9rem}
+.modal-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:11px 13px 11px 38px;color:var(--text);font-size:.9rem;font-family:'DM Sans',sans-serif;outline:none;transition:.2s}
+.modal-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,99,255,.15)}
+.modal-input::placeholder{color:var(--text2)}
+.modal-error{color:var(--accent2);font-size:.8rem;margin-bottom:12px;display:none}
+.modal-error.show{display:block}
+.btn-modal-submit{width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),#8b5cf6);border:none;border-radius:10px;color:#fff;font-size:.95rem;font-weight:700;font-family:'Syne',sans-serif;cursor:pointer;transition:.2s;margin-bottom:10px}
+.btn-modal-submit:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(108,99,255,.4)}
+.btn-modal-cancel{width:100%;padding:11px;background:none;border:1px solid var(--border);border-radius:10px;color:var(--text2);font-size:.9rem;cursor:pointer;transition:.2s}
+.btn-modal-cancel:hover{border-color:var(--accent2);color:var(--accent2)}
+.hint-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(108,99,255,.1);border:1px solid rgba(108,99,255,.2);border-radius:8px;padding:6px 12px;font-size:.78rem;color:var(--text2);margin-top:12px}
+
+/* Animate in */
+.animate-in{animation:slideIn .5s ease both}
+.animate-delay-1{animation-delay:.1s}
+.animate-delay-2{animation-delay:.2s}
+.animate-delay-3{animation-delay:.3s}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+<div class="grid-bg"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="/" class="nav-brand">
+    <div class="nav-logo"><i class="fas fa-wallet"></i></div>
+    <span class="nav-name">SpendSmart</span>
+  </a>
+  <div class="nav-right">
+    <a href="{{ url_for('accounts.login') }}" class="btn-nav-outline">Sign In</a>
+    <a href="{{ url_for('accounts.signup') }}" class="btn-nav-primary">Get Started Free</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero animate-in">
+  <div class="hero-badge"><i class="fas fa-star"></i> AI-Powered · MLflow Tracked · Open Source</div>
+  <h1>Smart Expense Tracking<br>for <span>Students & Researchers</span></h1>
+  <p>Categorize expenses automatically with ML, predict future spending, track budgets, and visualize your financial patterns — all in one place.</p>
+  <div class="hero-btns">
+    <a href="{{ url_for('accounts.signup') }}" class="btn-hero-primary">
+      <i class="fas fa-rocket"></i> Get Started Free
+    </a>
+    <a href="{{ url_for('accounts.login') }}" class="btn-hero-outline">
+      <i class="fas fa-sign-in-alt"></i> Sign In
+    </a>
+  </div>
+</section>
+
+<!-- Features strip -->
+<div class="features animate-in animate-delay-1">
+  {% for icon, label in [
+    ('fa-brain','ML Categorization'),
+    ('fa-chart-line','Spending Predictions'),
+    ('fa-piggy-bank','Budget Alerts'),
+    ('fa-map-marker-alt','Geo Hotspots'),
+    ('fa-flask','MLflow Tracking'),
+    ('fa-shield-check','Compliance Ready'),
+    ('fa-file-chart-bar','Auto Reports'),
+  ] %}
+  <div class="feat"><i class="fas {{ icon }}"></i> {{ label }}</div>
+  {% endfor %}
+</div>
+
+<!-- ── SAMPLE PUBLIC DASHBOARD ─────────────────────────────────── -->
+<div class="dashboard-section">
+  <div class="section-label animate-in animate-delay-2">
+    <div class="demo-badge">📊 Live Sample Dashboard — Public Preview</div>
+    <h2>See What SpendSmart Looks Like</h2>
+    <p>This is a read-only preview with sample data. Sign in to see your own real-time analytics.</p>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="grid-4 animate-in animate-delay-2">
+    <div class="stat-card purple">
+      <div class="stat-icon purple"><i class="fas fa-rupee-sign"></i></div>
+      <div>
+        <div class="stat-value">₹8,420</div>
+        <div class="stat-label">This Month</div>
+      </div>
+    </div>
+    <div class="stat-card pink">
+      <div class="stat-icon pink"><i class="fas fa-wallet"></i></div>
+      <div>
+        <div class="stat-value">₹34,180</div>
+        <div class="stat-label">Total Spent</div>
+      </div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon green"><i class="fas fa-receipt"></i></div>
+      <div>
+        <div class="stat-value">39</div>
+        <div class="stat-label">Transactions</div>
+      </div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-icon yellow"><i class="fas fa-layer-group"></i></div>
+      <div>
+        <div class="stat-value">7</div>
+        <div class="stat-label">Categories</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid-2 animate-in animate-delay-3">
+    <!-- Donut chart -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fas fa-chart-pie" style="color:var(--accent)"></i> Spending by Category</div>
+      </div>
+      <canvas id="samplePieChart" height="220"></canvas>
+    </div>
+
+    <!-- Budget progress -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><i class="fas fa-piggy-bank" style="color:var(--accent2)"></i> Budget Status</div>
+        <span style="font-size:.75rem;color:var(--text2)">This Month</span>
+      </div>
+      {% for cat, spent, limit, pct, status in [
+        ('Food',        2100, 3000, 70,  'warning'),
+        ('Transport',   820,  1500, 55,  'success'),
+        ('Education',   650,  2000, 33,  'success'),
+        ('Entertainment',350, 1000, 35,  'success'),
+        ('Utilities',   1499, 1500, 99,  'danger'),
+      ] %}
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:4px">
+          <span>{{ cat }}</span>
+          <span style="color:var(--text2)">₹{{ spent }} / ₹{{ limit }}</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar {{ status }}" style="width:{{ pct }}%"></div>
+        </div>
+        <div style="font-size:.7rem;color:var(--text2);margin-top:2px">
+          {% if pct >= 90 %}⚠️ Over budget
+          {% elif pct >= 70 %}Nearly full
+          {% else %}₹{{ limit - spent }} remaining{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recent Transactions -->
+  <div class="card animate-in animate-delay-3">
+    <div class="card-header">
+      <div class="card-title"><i class="fas fa-clock" style="color:var(--accent3)"></i> Recent Transactions</div>
+      <span style="font-size:.75rem;color:var(--text2);background:rgba(249,202,36,.1);padding:3px 10px;border-radius:20px;color:var(--accent4)">Sample Data</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Description</th><th>Category</th><th>Amount</th><th>Date</th><th>Type</th></tr>
+        </thead>
+        <tbody>
+          {% for desc, cat, amt, date, atype in [
+            ('Zomato Dinner Order',       'Food',          '₹340',  '04 Apr 2026', 'Personal'),
+            ('Metro Card Recharge',       'Transport',     '₹500',  '03 Apr 2026', 'Personal'),
+            ('Coursera ML Course',        'Education',     '₹1,299','02 Apr 2026', 'Academic'),
+            ('Netflix Subscription',      'Entertainment', '₹499',  '01 Apr 2026', 'Personal'),
+            ('Apollo Pharmacy',           'Healthcare',    '₹280',  '31 Mar 2026', 'Personal'),
+            ('Electricity Bill',          'Utilities',     '₹1,200','30 Mar 2026', 'Personal'),
+          ] %}
+          <tr>
+            <td>{{ desc }}</td>
+            <td><span class="badge badge-{{ cat|lower }}">{{ cat }}</span></td>
+            <td style="font-weight:700;color:var(--accent2)">{{ amt }}</td>
+            <td style="color:var(--text2)">{{ date }}</td>
+            <td><span class="badge badge-{{ atype|lower }}">{{ atype }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Blur overlay CTA -->
+  <div style="text-align:center;margin-top:28px;padding:28px;background:rgba(19,22,30,.7);border:1px solid var(--border);border-radius:16px;backdrop-filter:blur(4px)" class="animate-in">
+    <p style="color:var(--text2);font-size:.9rem;margin-bottom:16px">
+      <i class="fas fa-lock" style="color:var(--accent)"></i>
+      &nbsp;Sign in to see <strong style="color:var(--text)">your real expenses</strong>, AI predictions, peer analysis, geo hotspots, and more.
+    </p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <a href="{{ url_for('accounts.signup') }}" class="btn-hero-primary" style="font-size:.9rem;padding:11px 24px">
+        <i class="fas fa-user-plus"></i> Create Free Account
+      </a>
+      <a href="{{ url_for('accounts.login') }}" class="btn-hero-outline" style="font-size:.9rem;padding:11px 24px">
+        <i class="fas fa-sign-in-alt"></i> Sign In
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ── MLflow CTA ──────────────────────────────────────────────── -->
+<div class="mlflow-cta animate-in">
+  <div class="mlflow-card">
+    <div class="mlflow-icon-wrap">
+      <i class="fas fa-flask"></i>
+    </div>
+    <div class="mlflow-text">
+      <h3>MLflow Experiment Results</h3>
+      <p>
+        View live experiment tracking results — RandomForest models trained on real expense data,
+        accuracy &amp; RMSE metrics across 3 runs, hyperparameter comparison, and application-level
+        statistics logged to MLflow. Password protected.
+      </p>
+    </div>
+    <button class="btn-mlflow" onclick="openMlflowModal()">
+      <i class="fas fa-chart-line"></i> View MLflow Results
+    </button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <strong style="color:var(--text)">SpendSmart</strong> — AI-Powered Student Expense Tracker &nbsp;·&nbsp;
+  Built with Flask, scikit-learn, MLflow &nbsp;·&nbsp;
+  Sri Sivasubramaniya Nadar College of Engineering
+</footer>
+
+<!-- ── PASSWORD MODAL ──────────────────────────────────────────── -->
+<div class="modal-overlay" id="mlflowModal">
+  <div class="modal-box">
+    <div class="modal-title">
+      <div style="background:rgba(108,99,255,.2);border-radius:10px;padding:8px 10px">
+        <i class="fas fa-flask" style="color:var(--accent)"></i>
+      </div>
+      MLflow Access
+    </div>
+    <div class="modal-sub">Enter the access password to view MLflow experiment tracking results.</div>
+    <div class="modal-input-wrap">
+      <i class="fas fa-lock modal-input-icon"></i>
+      <input type="password" class="modal-input" id="mlflowPassword"
+             placeholder="Enter access password"
+             onkeydown="if(event.key==='Enter')checkMlflowPassword()">
+    </div>
+    <div class="modal-error" id="modalError">
+      <i class="fas fa-exclamation-circle"></i> Incorrect password. Try again.
+    </div>
+    <button class="btn-modal-submit" onclick="checkMlflowPassword()">
+      <i class="fas fa-unlock"></i> &nbsp;Access Results
+    </button>
+    <button class="btn-modal-cancel" onclick="closeMlflowModal()">Cancel</button>
+    <div class="hint-chip">
+      <i class="fas fa-info-circle" style="color:var(--accent)"></i>
+      Hint: use the demo account password &nbsp;<code style="color:var(--accent)">demo1234</code>
+    </div>
+  </div>
+</div>
+
+<!-- Charts + Modal JS -->
+<script>
+// ── Sample donut chart ─────────────────────────────────────────
+const ctx = document.getElementById('samplePieChart').getContext('2d');
+new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Food','Transport','Education','Entertainment','Healthcare','Utilities','Shopping'],
+    datasets:[{
+      data: [7820, 3200, 4100, 2450, 1800, 3900, 2100],
+      backgroundColor: ['#f9ca24','#56ccf2','#6c63ff','#a18cd1','#43e97b','#ff6584','#ff6b6b'],
+      borderWidth: 0, hoverOffset: 8
+    }]
+  },
+  options:{
+    responsive:true,
+    plugins:{
+      legend:{position:'bottom',labels:{color:'#8892a4',font:{size:12},padding:14}}
+    }
+  }
+});
+
+// ── Modal logic ─────────────────────────────────────────────────
+const MLFLOW_PASSWORD = 'demo1234';   // Change this to whatever you want
+
+function openMlflowModal() {
+  document.getElementById('mlflowModal').classList.add('open');
+  document.getElementById('mlflowPassword').value = '';
+  document.getElementById('modalError').classList.remove('show');
+  setTimeout(() => document.getElementById('mlflowPassword').focus(), 100);
+}
+
+function closeMlflowModal() {
+  document.getElementById('mlflowModal').classList.remove('open');
+}
+
+function checkMlflowPassword() {
+  const val = document.getElementById('mlflowPassword').value;
+  if (val === MLFLOW_PASSWORD) {
+    closeMlflowModal();
+    window.location.href = '{{ url_for("mlflow_exp.index") }}';
+  } else {
+    document.getElementById('modalError').classList.add('show');
+    document.getElementById('mlflowPassword').value = '';
+    document.getElementById('mlflowPassword').focus();
+  }
+}
+
+// Close modal on overlay click
+document.getElementById('mlflowModal').addEventListener('click', function(e) {
+  if (e.target === this) closeMlflowModal();
+});
+</script>
+</body>
+</html>

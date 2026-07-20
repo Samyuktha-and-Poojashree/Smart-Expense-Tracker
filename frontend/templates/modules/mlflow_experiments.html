@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MLflow Experiments | SpendSmart</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+
+<style>
+  .mlf-hero {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    border: 1px solid rgba(108,99,255,.3);
+    position: relative;
+    overflow: hidden;
+  }
+  .mlf-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(108,99,255,.2) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .mlf-hero h2 { margin: 0 0 6px; font-family:'Syne',sans-serif; color:#fff; font-size:1.3rem; }
+  .mlf-hero p  { margin: 0; color: rgba(255,255,255,.7); font-size:.88rem; line-height:1.6; }
+
+  .status-dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:6px; }
+  .dot-green  { background:#43e97b; box-shadow:0 0 6px #43e97b; }
+  .dot-red    { background:#ff6584; box-shadow:0 0 6px #ff6584; }
+  .dot-grey   { background:#8892a4; }
+
+  .dep-row { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  .dep-chip {
+    display:flex; align-items:center; gap:8px;
+    background:var(--bg2); border:1px solid var(--border);
+    border-radius:20px; padding:7px 16px; font-size:.82rem;
+  }
+
+  .run-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg,#6c63ff,#ff6584);
+    color: #fff; border: none; border-radius: 12px;
+    padding: 14px 32px; font-size: 1rem; font-weight: 700;
+    cursor: pointer; font-family:'Syne',sans-serif;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 4px 20px rgba(108,99,255,.4);
+  }
+  .run-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(108,99,255,.55);
+  }
+  .run-btn:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+
+  .progress-wrap {
+    display: none;
+    background: var(--bg2);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    border: 1px solid var(--border);
+  }
+  .progress-wrap.visible { display:block; }
+  .progress-label { font-size:.85rem; color:var(--text2); margin-bottom:10px; }
+  .prog-bar-outer { background:var(--bg); border-radius:8px; height:10px; overflow:hidden; }
+  .prog-bar-inner {
+    height:10px; border-radius:8px;
+    background: linear-gradient(90deg,#6c63ff,#ff6584,#43e97b);
+    background-size: 200% 100%;
+    animation: prog-slide 1.4s linear infinite;
+    width: 100%;
+  }
+  @keyframes prog-slide {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+  .log-box {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'Courier New', monospace;
+    font-size: .78rem;
+    line-height: 1.7;
+    color: #c9d1d9;
+    max-height: 240px;
+    overflow-y: auto;
+    margin-top: 12px;
+  }
+  .log-ok   { color: #43e97b; }
+  .log-info { color: #56ccf2; }
+  .log-warn { color: #f9ca24; }
+  .log-err  { color: #ff6584; }
+
+  /* Results section */
+  .results-section { display:none; }
+  .results-section.visible { display:block; }
+
+  .stat-band {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    background: var(--bg2);
+    border-radius: 14px; padding: 18px 22px;
+    margin-bottom: 20px; border: 1px solid var(--border);
+  }
+  .stat-band-item { flex:1; min-width:110px; text-align:center; }
+  .stat-band-val  { font-size:1.4rem; font-weight:800; font-family:'Syne',sans-serif; }
+  .stat-band-lbl  { font-size:.72rem; color:var(--text2); margin-top:2px; }
+
+  .runs-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+  @media(max-width:820px){ .runs-grid{ grid-template-columns:1fr; } }
+
+  .run-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    position: relative;
+    transition: border-color .2s;
+  }
+  .run-card:hover { border-color: rgba(108,99,255,.5); }
+  .run-card.best-card { border-color: #43e97b; box-shadow: 0 0 0 1px rgba(67,233,123,.2); }
+  .run-card-name {
+    font-family:'Syne',sans-serif; font-weight:700; font-size:.95rem;
+    margin-bottom:14px; color:var(--text);
+  }
+  .run-card-params { font-size:.78rem; color:var(--text2); margin-bottom:14px; }
+  .run-card-params span { display:block; margin-bottom:3px; }
+  .metric-row { display:flex; gap:10px; }
+  .metric-box {
+    flex:1; background:var(--bg); border-radius:10px;
+    padding:10px; text-align:center;
+  }
+  .metric-val { font-size:1.15rem; font-weight:800; font-family:'Syne',sans-serif; }
+  .metric-lbl { font-size:.68rem; color:var(--text2); margin-top:2px; }
+  .acc-color  { color: #43e97b; }
+  .rmse-color { color: #6c63ff; }
+
+  .best-tag-card {
+    position:absolute; top:12px; right:12px;
+    background:linear-gradient(135deg,#43e97b,#38f9d7);
+    color:#0a2a1a; padding:3px 10px;
+    border-radius:20px; font-size:.68rem; font-weight:800;
+  }
+
+  .mlflow-ui-box {
+    background: var(--bg2);
+    border: 1px dashed rgba(108,99,255,.5);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .mlflow-ui-box h4 { margin:0 0 10px; color:var(--accent); font-family:'Syne',sans-serif; }
+  .cmd-block {
+    background: #0d1117;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: monospace;
+    font-size: .85rem;
+    color: #43e97b;
+    margin: 8px 0;
+    border: 1px solid #30363d;
+  }
+
+  .pipeline-diagram {
+    display:flex; align-items:center; gap:0;
+    flex-wrap:wrap; margin:16px 0;
+  }
+  .pip-step {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size:.8rem; text-align:center;
+    min-width:110px;
+  }
+  .pip-step i { display:block; font-size:1.1rem; margin-bottom:4px; }
+  .pip-arrow {
+    color:var(--text2); font-size:1.2rem;
+    padding:0 8px; flex-shrink:0;
+  }
+
+  .error-box {
+    background:rgba(255,101,132,.1); border:1px solid rgba(255,101,132,.3);
+    border-radius:12px; padding:16px 20px; color:#ff6584;
+    margin-bottom:20px; display:none;
+  }
+  .error-box.visible { display:block; }
+
+  .compare-table { width:100%; border-collapse:collapse; font-size:.84rem; }
+  .compare-table th {
+    background:var(--bg2); padding:10px 14px; text-align:left;
+    font-size:.75rem; font-weight:600; text-transform:uppercase;
+    letter-spacing:.04em; color:var(--text2);
+  }
+  .compare-table td {
+    padding:10px 14px; border-bottom:1px solid var(--border);
+  }
+  .compare-table tr:last-child td { border-bottom:none; }
+  .compare-table tr.best-tr td { background:rgba(67,233,123,.06); font-weight:600; }
+</style>
+<style>
+
+.standalone-nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(13,15,20,.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+
+.standalone-brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.standalone-logo{width:32px;height:32px;background:linear-gradient(135deg,#6c63ff,#ff6584);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
+.standalone-name{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;background:linear-gradient(90deg,#6c63ff,#ff6584);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.standalone-wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+.back-link{display:inline-flex;align-items:center;gap:7px;color:var(--text2);text-decoration:none;font-size:.85rem;font-weight:600;padding:7px 14px;border:1px solid var(--border);border-radius:8px;transition:.2s}
+.back-link:hover{color:var(--accent);border-color:var(--accent)}
+</style>
+</head>
+<body>
+
+<nav class="standalone-nav">
+  <a href="{{ url_for('core.index') }}" class="standalone-brand">
+    <div class="standalone-logo"><i class="fas fa-wallet"></i></div>
+    <span class="standalone-name">SpendSmart</span>
+  </a>
+  <div style="display:flex;gap:10px;align-items:center">
+    <a href="{{ url_for('core.index') }}" class="back-link">
+      <i class="fas fa-arrow-left"></i> Back to Home
+    </a>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('core.dashboard') }}" class="back-link" style="border-color:var(--accent);color:var(--accent)">
+      <i class="fas fa-th-large"></i> Dashboard
+    </a>
+    {% else %}
+    <a href="{{ url_for('accounts.login') }}" class="back-link" style="border-color:var(--accent);color:var(--accent)">
+      <i class="fas fa-sign-in-alt"></i> Sign In
+    </a>
+    {% endif %}
+  </div>
+</nav>
+
+<div class="standalone-wrap">
+
+
+<!-- Hero -->
+<div class="mlf-hero animate-in">
+  <div style="display:flex;align-items:flex-start;gap:18px">
+    <div style="background:rgba(108,99,255,.2);border-radius:14px;padding:14px;flex-shrink:0">
+      <i class="fas fa-flask" style="font-size:28px;color:#6c63ff"></i>
+    </div>
+    <div>
+      <h2>MLflow Experiment Tracker — Live Data</h2>
+      <p>
+        Trains <strong>RandomForestClassifier</strong> (category prediction, Accuracy metric) and
+        <strong>RandomForestRegressor</strong> (amount prediction, RMSE metric) on real expense data
+        from this application. Logs application statistics, model parameters, metrics, and artifacts
+        to MLflow across 3 runs with varying hyperparameters so you can compare them in the MLflow UI.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Pipeline Diagram -->
+<div class="card animate-in" style="margin-bottom:20px">
+  <div class="card-header">
+    <div class="card-title"><i class="fas fa-project-diagram" style="color:var(--accent)"></i> Experiment Pipeline</div>
+  </div>
+  <div class="pipeline-diagram">
+    <div class="pip-step">
+      <i class="fas fa-database" style="color:#56ccf2"></i>
+      Live DB Data<br><small style="color:var(--text2)">Users + Expenses</small>
+    </div>
+    <div class="pip-arrow">→</div>
+    <div class="pip-step">
+      <i class="fas fa-chart-bar" style="color:#f9ca24"></i>
+      App Stats<br><small style="color:var(--text2)">Log as params</small>
+    </div>
+    <div class="pip-arrow">→</div>
+    <div class="pip-step">
+      <i class="fas fa-cogs" style="color:#6c63ff"></i>
+      Feature Matrix<br><small style="color:var(--text2)">amount, month, dow</small>
+    </div>
+    <div class="pip-arrow">→</div>
+    <div class="pip-step">
+      <i class="fas fa-tree" style="color:#43e97b"></i>
+      RandomForest ×2<br><small style="color:var(--text2)">Classifier + Regressor</small>
+    </div>
+    <div class="pip-arrow">→</div>
+    <div class="pip-step">
+      <i class="fas fa-tachometer-alt" style="color:#ff6584"></i>
+      Accuracy + RMSE<br><small style="color:var(--text2)">Metrics logged</small>
+    </div>
+    <div class="pip-arrow">→</div>
+    <div class="pip-step">
+      <i class="fas fa-archive" style="color:#a18cd1"></i>
+      MLflow UI<br><small style="color:var(--text2)">Compare runs</small>
+    </div>
+  </div>
+  <div style="font-size:.8rem;color:var(--text2);margin-top:4px">
+    3 runs are launched automatically: <code>n_estimators ∈ {50, 100, 200}</code> &nbsp;×&nbsp;
+    <code>max_depth ∈ {5, 10, unlimited}</code>
+  </div>
+</div>
+
+<!-- Dependency status + Run button -->
+<div class="card animate-in" style="margin-bottom:20px">
+  <div class="card-header">
+    <div class="card-title"><i class="fas fa-play-circle" style="color:var(--accent2)"></i> Run Experiments</div>
+  </div>
+
+  <div class="dep-row" id="depRow">
+    <div class="dep-chip"><span class="status-dot dot-grey" id="dotMlflow"></span> MLflow</div>
+    <div class="dep-chip"><span class="status-dot dot-grey" id="dotSklearn"></span> scikit-learn</div>
+    <div class="dep-chip">
+      <span class="status-dot dot-green"></span>
+      {{ expense_count }} expense{{ 's' if expense_count != 1 }} available
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <button class="run-btn" id="runBtn" onclick="runExperiment()">
+      <i class="fas fa-play" id="runIcon"></i>
+      <span id="runLabel">Run MLflow Experiments</span>
+    </button>
+    <div style="font-size:.8rem;color:var(--text2)">
+      Launches 3 runs — takes 5–15 seconds depending on data size
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label" id="progressLabel">Initialising experiment…</div>
+    <div class="prog-bar-outer"><div class="prog-bar-inner"></div></div>
+    <div class="log-box" id="logBox"></div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox">
+    <i class="fas fa-exclamation-triangle"></i> <span id="errorMsg"></span>
+  </div>
+</div>
+
+<!-- Results (hidden until run completes) -->
+<div class="results-section" id="resultsSection">
+
+  <!-- App Stats band -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <div class="card-title"><i class="fas fa-database" style="color:#56ccf2"></i> Application Statistics Logged to MLflow</div>
+    </div>
+    <div class="stat-band">
+      <div class="stat-band-item">
+        <div class="stat-band-val" id="rs-total-users" style="color:#6c63ff">—</div>
+        <div class="stat-band-lbl">total_users</div>
+      </div>
+      <div class="stat-band-item">
+        <div class="stat-band-val" id="rs-active-users" style="color:#ff6584">—</div>
+        <div class="stat-band-lbl">active_users</div>
+      </div>
+      <div class="stat-band-item">
+        <div class="stat-band-val" id="rs-total-exp" style="color:#43e97b">—</div>
+        <div class="stat-band-lbl">total_expenses</div>
+      </div>
+      <div class="stat-band-item">
+        <div class="stat-band-val" id="rs-avg-exp" style="color:#f9ca24">—</div>
+        <div class="stat-band-lbl">avg_expense_per_user (₹)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Run cards -->
+  <div class="card-title" style="margin-bottom:12px;font-family:'Syne',sans-serif;font-weight:700">
+    <i class="fas fa-layer-group" style="color:var(--accent)"></i> Experiment Runs
+  </div>
+  <div class="runs-grid" id="runsGrid"></div>
+
+  <!-- Comparison table -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <div class="card-title"><i class="fas fa-table" style="color:var(--accent3)"></i> Run Comparison Table</div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="compare-table" id="compareTable">
+        <thead>
+          <tr>
+            <th>Run</th>
+            <th>n_estimators</th>
+            <th>max_depth</th>
+            <th>Classifier Accuracy ↑</th>
+            <th>Regressor RMSE ↓</th>
+            <th>MLflow Run ID</th>
+          </tr>
+        </thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MLflow UI instructions -->
+  <div class="mlflow-ui-box">
+    <h4><i class="fas fa-external-link-alt"></i> View in MLflow UI</h4>
+    <p style="font-size:.85rem;color:var(--text2);margin:0 0 12px">
+      Open a new terminal in your project root and run:
+    </p>
+    <div class="cmd-block">mlflow ui --backend-store-uri ./mlruns</div>
+    <p style="font-size:.85rem;color:var(--text2);margin:8px 0">
+      Then open <strong style="color:var(--accent)">http://127.0.0.1:5000</strong> in your browser
+      (or the port shown in the terminal). Select the experiment
+      <strong>SmartExpensePlanner_LiveData</strong> to compare all runs side-by-side.
+    </p>
+    <div style="background:var(--bg);border-radius:8px;padding:12px 16px;font-size:.8rem;color:var(--text2);margin-top:10px">
+      <i class="fas fa-info-circle" style="color:var(--accent)"></i>
+      &nbsp;MLflow stores data in <code>smart_expense_tracker/mlruns/</code>.
+      Each run records: <strong>4 app-stat params</strong>, <strong>6 model params</strong>,
+      <strong>2 metrics</strong> (accuracy + RMSE), <strong>2 model artifacts</strong> (classifier + regressor),
+      <strong>1 CSV dataset</strong>, and <strong>1 text report</strong>.
+    </div>
+  </div>
+
+</div><!-- /results-section -->
+
+<!-- What gets logged reference card -->
+<div class="card animate-in">
+  <div class="card-header">
+    <div class="card-title"><i class="fas fa-list-check" style="color:var(--accent4)"></i> What Gets Logged to MLflow</div>
+  </div>
+  <div class="grid-2">
+    <div>
+      <div style="font-size:.8rem;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Parameters</div>
+      {% for p in [
+        ('total_users', 'App stat — all registered users'),
+        ('active_users', 'App stat — users with ≥1 expense'),
+        ('total_expenses', 'App stat — total expense records'),
+        ('avg_expense_per_user', 'App stat — mean spend per active user'),
+        ('n_estimators', 'Model param — number of trees'),
+        ('max_depth', 'Model param — tree depth limit'),
+        ('model_type', 'RandomForest (both clf + reg)'),
+        ('training_samples', 'Rows used for training'),
+      ] %}
+      <div style="display:flex;gap:8px;margin-bottom:8px;font-size:.82rem">
+        <code style="background:var(--bg2);padding:2px 8px;border-radius:6px;flex-shrink:0">{{ p[0] }}</code>
+        <span style="color:var(--text2)">{{ p[1] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div>
+      <div style="font-size:.8rem;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Metrics &amp; Artifacts</div>
+      {% for p in [
+        ('accuracy', 'Classifier — fraction correctly categorized'),
+        ('rmse', 'Regressor — root mean squared error on amounts'),
+        ('classifier/', 'Artifact — sklearn RandomForestClassifier model'),
+        ('regressor/', 'Artifact — sklearn RandomForestRegressor model'),
+        ('data/expense_dataset_snapshot.csv', 'Artifact — CSV export of all expenses'),
+        ('reports/analytics_summary_report.txt', 'Artifact — per-run text summary'),
+      ] %}
+      <div style="display:flex;gap:8px;margin-bottom:8px;font-size:.82rem">
+        <code style="background:var(--bg2);padding:2px 8px;border-radius:6px;flex-shrink:0;word-break:break-all">{{ p[0] }}</code>
+        <span style="color:var(--text2)">{{ p[1] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+
+</div>
+
+<script>
+// ── Check dependency status on load ─────────────────────────────────────────
+(function checkDeps() {
+  fetch('/mlflow/status')
+    .then(r => r.json())
+    .then(d => {
+      const mDot = document.getElementById('dotMlflow');
+      const sDot = document.getElementById('dotSklearn');
+      mDot.className = 'status-dot ' + (d.mlflow  ? 'dot-green' : 'dot-red');
+      sDot.className = 'status-dot ' + (d.sklearn ? 'dot-green' : 'dot-red');
+      if (!d.mlflow || !d.sklearn) {
+        document.getElementById('runBtn').disabled = true;
+        showError(
+          (!d.mlflow  ? 'mlflow not installed — run: pip install mlflow  ' : '') +
+          (!d.sklearn ? 'scikit-learn not installed — run: pip install scikit-learn' : '')
+        );
+      }
+    })
+    .catch(() => {});
+})();
+
+function log(msg, cls='') {
+  const box = document.getElementById('logBox');
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function showError(msg) {
+  const b = document.getElementById('errorBox');
+  document.getElementById('errorMsg').textContent = msg;
+  b.classList.add('visible');
+}
+
+function runExperiment() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  document.getElementById('runIcon').className  = 'fas fa-spinner fa-spin';
+  document.getElementById('runLabel').textContent = 'Running…';
+
+  document.getElementById('progressWrap').classList.add('visible');
+  document.getElementById('resultsSection').classList.remove('visible');
+  document.getElementById('errorBox').classList.remove('visible');
+  document.getElementById('logBox').innerHTML = '';
+
+  log('Starting MLflow experiment…', 'log-info');
+  log('Collecting application statistics from database…', 'log-info');
+
+  // Simulate progress messages while waiting for the server
+  const msgs = [
+    ['Building feature matrix from expense records…', 'log-info'],
+    ['Launching Run 1 — n_estimators=50, max_depth=5…', 'log-info'],
+    ['Training RandomForestClassifier…', ''],
+    ['Training RandomForestRegressor…', ''],
+    ['Logging accuracy + RMSE to MLflow…', 'log-ok'],
+    ['Exporting dataset CSV artifact…', 'log-info'],
+    ['Launching Run 2 — n_estimators=100, max_depth=10…', 'log-info'],
+    ['Launching Run 3 — n_estimators=200, max_depth=unlimited…', 'log-info'],
+    ['Logging combined summary report…', 'log-info'],
+  ];
+  let mi = 0;
+  const ticker = setInterval(() => {
+    if (mi < msgs.length) {
+      log(msgs[mi][0], msgs[mi][1]);
+      mi++;
+    }
+  }, 900);
+
+  // Get CSRF token from cookie (Flask-WTF)
+  function getCookie(name) {
+    const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return m ? m.pop() : '';
+  }
+
+  fetch('/mlflow/run_experiment', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCookie('csrftoken') || ''
+    },
+    credentials: 'same-origin'
+  })
+  .then(r => r.json())
+  .then(data => {
+    clearInterval(ticker);
+
+    btn.disabled = false;
+    document.getElementById('runIcon').className  = 'fas fa-redo';
+    document.getElementById('runLabel').textContent = 'Run Again';
+    document.getElementById('progressWrap').classList.remove('visible');
+
+    if (data.error) {
+      log('ERROR: ' + data.error, 'log-err');
+      showError(data.error);
+      return;
+    }
+
+    log('All runs complete! Results logged to MLflow ✓', 'log-ok');
+
+    // Populate app stats
+    const s = data.app_stats;
+    document.getElementById('rs-total-users').textContent  = s.total_users;
+    document.getElementById('rs-active-users').textContent = s.active_users;
+    document.getElementById('rs-total-exp').textContent    = s.total_expenses;
+    document.getElementById('rs-avg-exp').textContent      = '₹' + s.avg_expense_per_user;
+
+    // Find best run (highest accuracy)
+    const runs = data.runs;
+    const bestIdx = runs.reduce((bi, r, i) => r.accuracy > runs[bi].accuracy ? i : bi, 0);
+
+    // Render run cards
+    const grid = document.getElementById('runsGrid');
+    grid.innerHTML = '';
+    runs.forEach((r, i) => {
+      const isBest = (i === bestIdx);
+      grid.innerHTML += `
+        <div class="run-card ${isBest ? 'best-card' : ''}">
+          ${isBest ? '<span class="best-tag-card">★ Best Accuracy</span>' : ''}
+          <div class="run-card-name">${r.run_name}</div>
+          <div class="run-card-params">
+            <span><code>n_estimators</code> = ${r.n_estimators}</span>
+            <span><code>max_depth</code> = ${r.max_depth}</span>
+            <span style="word-break:break-all;font-size:.72rem;color:#8892a4">run_id: ${r.run_id.slice(0,12)}…</span>
+          </div>
+          <div class="metric-row">
+            <div class="metric-box">
+              <div class="metric-val acc-color">${(r.accuracy*100).toFixed(1)}%</div>
+              <div class="metric-lbl">Accuracy</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-val rmse-color">${r.rmse}</div>
+              <div class="metric-lbl">RMSE (₹)</div>
+            </div>
+          </div>
+        </div>`;
+    });
+
+    // Comparison table
+    const tbody = document.getElementById('compareBody');
+    tbody.innerHTML = '';
+    const bestRmse = Math.min(...runs.map(r => r.rmse));
+    runs.forEach((r, i) => {
+      const isBest = (i === bestIdx);
+      tbody.innerHTML += `
+        <tr class="${isBest ? 'best-tr' : ''}">
+          <td>${r.run_name} ${isBest ? '<span style="color:#43e97b;font-size:.72rem">★ Best Accuracy</span>' : ''}</td>
+          <td>${r.n_estimators}</td>
+          <td>${r.max_depth}</td>
+          <td style="color:#43e97b;font-weight:700">${(r.accuracy*100).toFixed(2)}%</td>
+          <td style="color:${r.rmse===bestRmse?'#43e97b':'#6c63ff'};font-weight:700">₹${r.rmse}</td>
+          <td style="font-family:monospace;font-size:.75rem">${r.run_id.slice(0,16)}…</td>
+        </tr>`;
+    });
+
+    document.getElementById('resultsSection').classList.add('visible');
+  })
+  .catch(err => {
+    clearInterval(ticker);
+    btn.disabled = false;
+    document.getElementById('runIcon').className  = 'fas fa-play';
+    document.getElementById('runLabel').textContent = 'Run MLflow Experiments';
+    document.getElementById('progressWrap').classList.remove('visible');
+    log('Network error: ' + err, 'log-err');
+    showError('Network error — check Flask server logs. ' + err);
+  });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Academic Classification{% endblock %}
+{% block page_title %}Academic vs Personal{% endblock %}
+{% block content %}
+<div class="page-header animate-in"><h1>🎓 Academic Classification</h1><p>Separate education-related expenses from personal ones</p></div>
+<div class="grid-2" style="margin-bottom:20px">
+  <div class="stat-card green animate-in-delay-1">
+    <div class="stat-icon green"><i class="fas fa-graduation-cap"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(summary.get('Academic',0)) }}</div>
+    <div class="stat-label">Academic Expenses</div>
+  </div>
+  <div class="stat-card purple animate-in-delay-2">
+    <div class="stat-icon purple"><i class="fas fa-user"></i></div>
+    <div class="stat-value">₹{{ "%.0f"|format(summary.get('Personal',0)) }}</div>
+    <div class="stat-label">Personal Expenses</div>
+  </div>
+</div>
+<div class="card animate-in-delay-2" style="margin-bottom:16px">
+  <div class="card-header"><div class="card-title">Auto-Classify All Expenses</div></div>
+  <p style="color:var(--text2);font-size:13px;margin-bottom:14px">Automatically tag expenses as Academic or Personal based on description keywords and category.</p>
+  <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-primary"><i class="fas fa-magic"></i> Run Classification</button>
+  </form>
+</div>
+<div class="card animate-in-delay-3">
+  <div class="card-header"><div class="card-title">Classified Expenses</div></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Description</th><th>Category</th><th>Amount</th><th>Classification</th></tr></thead>
+      <tbody>
+      {% for e in expenses %}
+      <tr>
+        <td>{{ e.description }}</td>
+        <td><span class="badge badge-{{ e.category|lower }}">{{ e.category }}</span></td>
+        <td style="font-weight:600">₹{{ "%.2f"|format(e.amount) }}</td>
+        <td><span class="badge badge-{{ e.academic_type|lower }}">{{ e.academic_type }}</span></td>
+      </tr>
+      {% else %}<tr><td colspan="4" style="text-align:center;padding:30px;color:var(--text2)">No expenses.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
